@@ -3,7 +3,7 @@ import matplotlib.pyplot as plt
 
 from common import State, Control
 
-def simulate_trajectory_rk4(dynamics_fn, initial_state, control_inputs, tf, planet_params, rocket_params, N):
+def simulate_trajectory_rk4(dynamics_fn, initial_state, control_inputs, tf, planet_params, rocket_params, N, control_hold='linear'):
     """
     Simulate a trajectory using RK4 integration with a reference control input vector.
 
@@ -15,11 +15,16 @@ def simulate_trajectory_rk4(dynamics_fn, initial_state, control_inputs, tf, plan
         planet_params: Physical parameters
         rocket_params: Rocket parameters
         N: Number of control intervals
+        control_hold: How the control varies between nodes: 'linear' interpolates from node k to node k+1
+            (Hermite-Simpson), 'constant' holds the node k control over the whole interval (ZEM/ZEV)
 
     Returns:
         t_sim: Time array
         X_sim: (M, N+1) array of simulated states
     """
+
+    if control_hold != 'linear' and control_hold != 'constant':
+        raise ValueError(f"control_hold must be 'linear' or 'constant', got '{control_hold}'")
 
     dt = tf / N
     num_states = initial_state.shape[0]
@@ -31,21 +36,28 @@ def simulate_trajectory_rk4(dynamics_fn, initial_state, control_inputs, tf, plan
 
     # Runge Kutta 4th order integration
     for k in range(N):
-        # Linear interpolation of control for midpoint
-        u_mid = 0.5 * (u[:, k] + u[:, k+1])
+        # Control at the start, midpoint and end of the interval
+        if control_hold == 'constant':
+            u_start = u[:, k]
+            u_mid = u[:, k]
+            u_end = u[:, k]
+        else:
+            u_start = u[:, k]
+            u_mid = 0.5 * (u[:, k] + u[:, k+1])
+            u_end = u[:, k+1]
 
         # RK4 components
-        k1 = dynamics_fn(X_sim[:, k], u[:, k], planet_params, rocket_params)
+        k1 = dynamics_fn(X_sim[:, k], u_start, planet_params, rocket_params)
         k2 = dynamics_fn(X_sim[:, k] + 0.5 * dt * k1, u_mid, planet_params, rocket_params)
         k3 = dynamics_fn(X_sim[:, k] + 0.5 * dt * k2, u_mid, planet_params, rocket_params)
-        k4 = dynamics_fn(X_sim[:, k] + dt * k3, u[:, k+1], planet_params, rocket_params)
+        k4 = dynamics_fn(X_sim[:, k] + dt * k3, u_end, planet_params, rocket_params)
 
         # State update
         X_sim[:, k+1] = X_sim[:, k] + (dt / 6.0) * (k1 + 2.0*k2 + 2.0*k3 + k4)
 
     return t_sim, X_sim
 
-def compare_reference_vs_simulated_trajectories(dynamics_fn, initial_state, reference_trajectory, planet_params, rocket_params, N):
+def compare_reference_vs_simulated_trajectories(dynamics_fn, initial_state, reference_trajectory, planet_params, rocket_params, N, control_hold='linear'):
     """
     Compare a reference trajectory against an RK4-simulated trajectory using reference control inputs.
 
@@ -56,6 +68,7 @@ def compare_reference_vs_simulated_trajectories(dynamics_fn, initial_state, refe
         planet_params: Physical parameters
         rocket_params: Rocket parameters
         N: Number of control intervals
+        control_hold: 'linear' or 'constant', passed to simulate_trajectory_rk4 (must match how the controls were applied)
 
     Returns:
         Dictionary with comparison metrics
@@ -68,7 +81,7 @@ def compare_reference_vs_simulated_trajectories(dynamics_fn, initial_state, refe
 
     # Simulate trajectory using RK4
     u_ref = np.vstack([U[Control.X, :], U[Control.Y, :], U[Control.Z, :]])
-    t_sim, X_sim = simulate_trajectory_rk4(dynamics_fn, initial_state, u_ref, tf, planet_params, rocket_params, N)
+    t_sim, X_sim = simulate_trajectory_rk4(dynamics_fn, initial_state, u_ref, tf, planet_params, rocket_params, N, control_hold)
 
     # Compute errors
     x_ref = X[State.X, :]

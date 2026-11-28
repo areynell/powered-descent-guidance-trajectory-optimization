@@ -430,7 +430,8 @@ def main():
         traj_plot.plot_single_run(successful_runs[0], N_final, planet_params['R'])
         # TODO: Improve how the dynamics function is passed to the comparison function
         dynamics_func = ZEMZEVPoweredDescentGuidance(planet_params, rocket_params, None).state_dynamics_func
-        comparison = traj_val.compare_reference_vs_simulated_trajectories(dynamics_func, all_initial_conditions[0], successful_runs[0], planet_params, rocket_params, N_final)
+        # ZEM/ZEV holds each control constant over its integration step
+        comparison = traj_val.compare_reference_vs_simulated_trajectories(dynamics_func, all_initial_conditions[0], successful_runs[0], planet_params, rocket_params, N_final, control_hold='constant')
         traj_val.plot_trajectory_comparison(successful_runs[0], comparison, N_final)
         traj_plot.animate_trajectory(successful_runs[0], N_final, planet_params['R'], thrust_scale=0.005, interval=1, mode='rocket')
     if (num_runs > 1 and num_success > 0):

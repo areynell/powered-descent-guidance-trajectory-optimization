@@ -656,7 +656,7 @@ def main():
         traj_plot.plot_single_run(successful_runs[0], N, planet_params['R'])
         # TODO: Improve how the dynamics function is passed to the comparison function
         dynamics_func = HermiteSimpsonPoweredDescentGuidance(planet_params, rocket_params).dynamics_np
-        comparison = traj_val.compare_reference_vs_simulated_trajectories(dynamics_func, all_initial_conditions[0], successful_runs[0], planet_params, rocket_params, N)
+        comparison = traj_val.compare_reference_vs_simulated_trajectories(dynamics_func, all_initial_conditions[0], successful_runs[0], planet_params, rocket_params, N, control_hold='linear')
         traj_val.plot_trajectory_comparison(successful_runs[0], comparison, N)
         traj_plot.animate_trajectory(successful_runs[0], N, planet_params['R'], thrust_scale=0.001, interval=1, mode='rocket')
     elif (num_runs > 1 and num_success > 0):
