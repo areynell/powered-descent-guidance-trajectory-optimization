@@ -213,17 +213,16 @@ class ZEMZEVPoweredDescentGuidance:
             trajectory (dict): Dictionary containing trajectory data for plotting and analysis
         """
 
-        # Storage: U_hist[:, k] is the control applied from node k to node k+1
+        # Storage: U[:, k] is the control applied from node k to node k+1
         num_states = initial_conditions.shape[0]
-        X_hist = np.zeros((num_states, N+1))
-        U_hist = np.zeros((3, N+1))
-        t_hist = np.zeros(N+1)
+        X = np.zeros((num_states, N+1))
+        U = np.zeros((3, N+1))
+        t = np.zeros(N+1)
 
-        # Initial State
-        X_hist[:, 0] = initial_conditions
-        t = 0.0
+        # Initial state
+        X[:, 0] = initial_conditions
 
-        # Target State
+        # Target state
         r_target = np.array([terminal_conditions[State.X], terminal_conditions[State.Y], terminal_conditions[State.Z]])
         v_target = np.array([terminal_conditions[State.VX], terminal_conditions[State.VY], terminal_conditions[State.VZ]])
 
@@ -231,27 +230,26 @@ class ZEMZEVPoweredDescentGuidance:
         dt = t_final / N
 
         for k in range(N):
-            t_go = t_final - t
+            t_go = t_final - t[k]
 
             # Guidance law: saturated ZEM/ZEV acceleration command, converted to thrust
-            state = X_hist[:, k]
+            state = X[:, k]
             m = state[State.M]
             a_cmd = self._compute_accel_command(state, r_target, v_target, t_go, N_pred)
             a_cmd = self._saturate_accel_command(a_cmd, m)
             u = m * a_cmd
 
             # State propagation, holding u constant from node k to node k+1
-            X_hist[:, k+1] = self._rk4_step(state, u, dt)
-            U_hist[:, k] = u
-            t = t + dt
-            t_hist[k+1] = t
+            X[:, k+1] = self._rk4_step(state, u, dt)
+            U[:, k] = u
+            t[k+1] = t[k] + dt
 
         # No control is applied after the final node (t_go = 0 there), so hold the last one
-        U_hist[:, N] = U_hist[:, N-1]
+        U[:, N] = U[:, N-1]
 
         # Final error check
-        r_final = np.array([X_hist[State.X, -1], X_hist[State.Y, -1], X_hist[State.Z, -1]])
-        v_final = np.array([X_hist[State.VX, -1], X_hist[State.VY, -1], X_hist[State.VZ, -1]])
+        r_final = np.array([X[State.X, -1], X[State.Y, -1], X[State.Z, -1]])
+        v_final = np.array([X[State.VX, -1], X[State.VY, -1], X[State.VZ, -1]])
         pos_error = np.linalg.norm(r_final - r_target)
         vel_error = np.linalg.norm(v_final - v_target)
 
@@ -260,9 +258,9 @@ class ZEMZEVPoweredDescentGuidance:
             print(f"Final velocity error: {vel_error:.2f} m/s")
 
         return {
-            't': t_hist,
-            'X': X_hist,
-            'U': U_hist,
+            't': t,
+            'X': X,
+            'U': U,
         }
 
     def find_best_trajectory(self, initial_conditions: np.ndarray, terminal_conditions: np.ndarray, t_min: float, t_max: float, t_tol: float, r_tol: float, v_tol: float, N: int, N_final: int, N_pred: int, verbose: bool = False) -> dict:
@@ -319,11 +317,12 @@ class ZEMZEVPoweredDescentGuidance:
         pos_error = np.linalg.norm(best_rf - target_rf)
         vel_error = np.linalg.norm(best_vf - target_vf)
         min_altitude = self._min_trajectory_altitude(best_trajectory['X'])
+        final_mass = best_trajectory['X'][State.M, -1]
         if verbose:
             print(f"Best trajectory final position error: {pos_error:.2f} m")
             print(f"Best trajectory final velocity error: {vel_error:.2f} m/s")
             print(f"Best trajectory minimum altitude: {min_altitude:.2f} m")
-            print(f"Best trajectory final mass: {best_trajectory['X'][State.M, -1]:.2f} kg")
+            print(f"Best trajectory final mass: {final_mass:.2f} kg")
 
         success = True
         if not np.all(np.isfinite(best_trajectory['X'])):
@@ -333,11 +332,11 @@ class ZEMZEVPoweredDescentGuidance:
         # The landing may end up to r_tol from the target, so the path gets the same margin below the surface
         if min_altitude < -r_tol:
             success = False
+        # The terminal mass is the dry mass, so ending below it means the trajectory burns more propellant than the rocket carries
+        if final_mass < terminal_conditions[State.M]:
+            success = False
         if not success:
-            print("WARNING: Best trajectory failed to meet terminal conditions or stay above the surface within acceptable error thresholds. Final position error: {:.2f} m, final velocity error: {:.2f} m/s, minimum altitude: {:.2f} m".format(pos_error, vel_error, min_altitude))
-        # if best_trajectory['X'][State.M, -1] < terminal_conditions[State.M]:
-        #     best_trajectory['success'] = False
-        #     print("WARNING: Best trajectory failed to meet minimum final mass requirement. Final mass: {:.2f} kg, minimum required mass: {:.2f} kg".format(best_trajectory['X'][State.M, -1], terminal_conditions[State.M]))
+            print("WARNING: Best trajectory failed to meet terminal conditions, stay above the surface or keep enough propellant. Final position error: {:.2f} m, final velocity error: {:.2f} m/s, minimum altitude: {:.2f} m, final mass: {:.2f} kg (minimum {:.2f} kg)".format(pos_error, vel_error, min_altitude, final_mass, terminal_conditions[State.M]))
 
         return {
             'success': success,
