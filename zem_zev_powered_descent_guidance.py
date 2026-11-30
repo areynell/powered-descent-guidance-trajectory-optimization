@@ -434,7 +434,7 @@ def main():
         traj_val.plot_trajectory_comparison(successful_runs[0], comparison, N_final)
         traj_plot.animate_trajectory(successful_runs[0], N_final, planet_params['R'], thrust_scale=0.005, interval=1, mode='rocket')
     if (num_runs > 1 and num_success > 0):
-        traj_plot.plot_multiple_runs(successful_runs)
+        traj_plot.plot_multiple_runs(successful_runs, num_runs)
 
 if __name__ == "__main__":
     np.set_printoptions(suppress=True, precision=5)

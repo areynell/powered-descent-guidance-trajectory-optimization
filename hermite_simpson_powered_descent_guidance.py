@@ -307,7 +307,7 @@ class HermiteSimpsonPoweredDescentGuidance:
         slack_surface = self.opt_vars_scaled['slack_surface']
         self.opti.subject_to(slack_surface >= 0.0)
         # IMPORTANT: Normalizing by R to keep gradients well-scaled (r >= R => r/R >= 1), and using slack variable to improve convergence
-        self.opti.subject_to(ca.sqrt(X[State.X]**2 + X[State.Y]**2 + X[State.Z]**2) / self.planet_params['R'] >= 1.0 - slack_surface)
+        self.opti.subject_to(ca.sqrt(X[State.X, :]**2 + X[State.Y, :]**2 + X[State.Z, :]**2) / self.planet_params['R'] >= 1.0 - slack_surface)
 
         # Control constraints
         U_scaled = self.opt_vars_scaled['U']
@@ -465,7 +465,7 @@ class HermiteSimpsonPoweredDescentGuidance:
             t_solve = t_end - t_start
 
             solution_stats = self.opti.stats()
-            iterations = len(solution_stats['iterations']['inf_pr'])
+            iterations = solution_stats['iter_count']
 
             # inf_pr_history = solution_stats['iterations']['inf_pr']
             # inf_du_history = solution_stats['iterations']['inf_du']
@@ -660,7 +660,7 @@ def main():
         traj_val.plot_trajectory_comparison(successful_runs[0], comparison, N)
         traj_plot.animate_trajectory(successful_runs[0], N, planet_params['R'], thrust_scale=0.001, interval=1, mode='rocket')
     elif (num_runs > 1 and num_success > 0):
-        traj_plot.plot_multiple_runs(successful_runs)
+        traj_plot.plot_multiple_runs(successful_runs, num_runs)
 
 if __name__ == "__main__":
     np.set_printoptions(suppress=True, precision=5)

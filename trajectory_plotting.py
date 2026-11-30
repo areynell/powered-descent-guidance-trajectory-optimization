@@ -93,7 +93,7 @@ def plot_single_run(trajectory, N, R):
     plt.tight_layout()
     plt.show()
 
-def plot_multiple_runs(trajectories):
+def plot_multiple_runs(trajectories, num_runs):
     """
     Plot the results and statistics of multiple trajectories.
     """
@@ -141,7 +141,7 @@ def plot_multiple_runs(trajectories):
     ax.set_xlabel('x (m)')
     ax.set_ylabel('y (m)')
     ax.set_zlabel('z (m)')
-    ax.set_title(f'All {len(trajectories)} Successful Trajectories')
+    ax.set_title(f'Monte Carlo Powered Descent Trajectories ({len(trajectories)}/{num_runs} Runs Successful)')
     ax.legend()
     plt.show()
 
