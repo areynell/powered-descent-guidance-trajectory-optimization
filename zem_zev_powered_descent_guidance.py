@@ -263,7 +263,7 @@ class ZEMZEVPoweredDescentGuidance:
             'U': U,
         }
 
-    def find_best_trajectory(self, initial_conditions: np.ndarray, terminal_conditions: np.ndarray, t_min: float, t_max: float, t_tol: float, r_tol: float, v_tol: float, N: int, N_final: int, N_pred: int, verbose: bool = False) -> dict:
+    def find_best_trajectory(self, initial_conditions: np.ndarray, terminal_conditions: np.ndarray, t_min: float, t_max: float, t_tol: float, r_tol: float, v_tol: float, N: int, N_final: int, N_pred: int, verbose: bool = False, check_surface: bool = True) -> dict:
         """
         Performs a line search over the time of flight to find the trajectory that maximizes final mass (minimizes fuel consumption).
 
@@ -279,6 +279,7 @@ class ZEMZEVPoweredDescentGuidance:
             N_final (int): Number of integration steps for final trajectory generation (more steps for more accurate results)
             N_pred (int): Number of integration steps for ZEM/ZEV prediction
             verbose (bool): If True, prints optimization results and trajectory errors
+            check_surface (bool): If True, fails trajectories that go more than r_tol below the surface
 
         Returns:
             result (dict): Dictionary containing optimization results and best trajectory data
@@ -330,7 +331,7 @@ class ZEMZEVPoweredDescentGuidance:
         if pos_error > r_tol or vel_error > v_tol:
             success = False
         # The landing may end up to r_tol from the target, so the path gets the same margin below the surface
-        if min_altitude < -r_tol:
+        if check_surface and min_altitude < -r_tol:
             success = False
         # The terminal mass is the dry mass, so ending below it means the trajectory burns more propellant than the rocket carries
         if final_mass < terminal_conditions[State.M]:

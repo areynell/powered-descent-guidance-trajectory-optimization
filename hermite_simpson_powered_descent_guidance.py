@@ -393,7 +393,8 @@ class HermiteSimpsonPoweredDescentGuidance:
         t_tol = 1.0 # Optimal time of flight tolerance in line search (s)
         r_tol = 100.0 # Only require roughly correct terminal position for initial guess, since optimization will refine it
         v_tol = 100.0 # Only require roughly correct terminal velocity for initial guess, since optimization will refine it
-        zem_zev_trajectory = zem_zev_pdg.find_best_trajectory(self.initial_conditions, self.terminal_conditions, t_min, t_max, t_tol, r_tol, v_tol, self.N, N_final, N_pred)
+        check_surface = False # Accept underground guesses, since they still start the optimization much closer to the optimum than the linear guess
+        zem_zev_trajectory = zem_zev_pdg.find_best_trajectory(self.initial_conditions, self.terminal_conditions, t_min, t_max, t_tol, r_tol, v_tol, self.N, N_final, N_pred, check_surface=check_surface)
 
         if (zem_zev_trajectory['success']):
             print("Valid ZEM/ZEV trajectory found with time of flight:", zem_zev_trajectory['tf'])
