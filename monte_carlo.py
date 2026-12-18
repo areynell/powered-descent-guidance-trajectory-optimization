@@ -54,6 +54,8 @@ def _safe_call(run_func: callable, initial_conditions):
 def _summarize_result(result: dict) -> str:
     if result.get('success'):
         return f"OK  tf={result['tf']:.2f} s  m_f={result['X'][State.M, -1]:.2f} kg  solve={result['solve_time']:.2f} s"
+    if result.get('return_status') is not None:
+        return f"FAILED [{result['return_status']}] ({result['error']})"
     if 'error' in result:
         return f"FAILED ({result['error']})"
     return "FAILED"
@@ -162,7 +164,7 @@ def save_monte_carlo_results(file_path, results, initial_conditions, settings):
     runs = []
     num_runs = len(results)
     for i in range(num_runs):
-        # A failed run may not have an iteration count (e.g. a failed Hermite-Simpson run returns just {'success': False})
+        # A failed run may not have an iteration count (e.g. a failed Hermite-Simpson run returns only its error and return status)
         if 'iterations' in results[i]:
             iterations = int(results[i]['iterations'])
         else:
@@ -189,6 +191,11 @@ def save_monte_carlo_results(file_path, results, initial_conditions, settings):
             'tf': tf,
             'initial_conditions': saved_initial_conditions,
         }
+        # Failure details are only saved when present, so the lines of successful runs stay unchanged
+        if 'return_status' in results[i]:
+            run['return_status'] = results[i]['return_status']
+        if 'error' in results[i]:
+            run['error'] = results[i]['error']
         runs.append(run)
 
     # Summary statistics over the successful runs only

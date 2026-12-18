@@ -530,7 +530,18 @@ class HermiteSimpsonPoweredDescentGuidance:
             }
         except Exception as e:
             print(f"--- Run failed: {e} ---")
-            return {"success": False}
+            # Solver stats are unavailable if the failure happened before IPOPT ran
+            try:
+                return_status = self.opti.stats()['return_status']
+            except Exception:
+                return_status = None
+            # CasADi errors span several lines, so collapse them onto one
+            error = ' '.join(str(e).split())
+            return {
+                "success": False,
+                "return_status": return_status,
+                "error": error,
+            }
 
 def _run_single_trajectory(initial_conditions, planet_params, rocket_params, terminal_conditions, bounds, landing_tolerances, scale_factors, offsets, N):
     """
