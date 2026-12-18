@@ -398,9 +398,9 @@ class HermiteSimpsonPoweredDescentGuidance:
             stride = k # Sub-sample the ZEM/ZEV trajectory to match the number of optimization nodes (N+1)
 
             tf_guess = zem_zev_trajectory['tf']
-            X_guess = zem_zev_trajectory['X'][::stride]
+            X_guess = zem_zev_trajectory['X'][:, ::stride]
 
-            U_guess = zem_zev_trajectory['U'][::stride]
+            U_guess = zem_zev_trajectory['U'][:, ::stride]
             U_guess_gamma = np.sqrt(U_guess[Control.X]**2 + U_guess[Control.Y]**2 + U_guess[Control.Z]**2)
             U_guess = np.vstack((U_guess, U_guess_gamma)) # Add gamma as the last row of the control guess for convex relaxation
 
