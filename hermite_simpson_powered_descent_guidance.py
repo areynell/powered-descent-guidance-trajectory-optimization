@@ -178,8 +178,7 @@ class HermiteSimpsonPoweredDescentGuidance:
         return {
             'X': self.opti.variable(self.num_states, self.N+1),
             'U': self.opti.variable(self.num_controls, self.N+1),
-            'tf': self.opti.variable(),
-            'slack_surface': self.opti.variable(1, self.N+1)
+            'tf': self.opti.variable()
         }
 
     def _scale_state(self, state, scale_factors: dict, offsets: dict):
@@ -304,10 +303,8 @@ class HermiteSimpsonPoweredDescentGuidance:
         X_scaled = self.opt_vars_scaled['X']
         # Using physical units since x, y and z scales might differ
         X = self._unscale_states(X_scaled, self.scale_factors, self.offsets)
-        slack_surface = self.opt_vars_scaled['slack_surface']
-        self.opti.subject_to(slack_surface >= 0.0)
-        # IMPORTANT: Normalizing by R to keep gradients well-scaled (r >= R => r/R >= 1), and using slack variable to improve convergence
-        self.opti.subject_to(ca.sqrt(X[State.X, :]**2 + X[State.Y, :]**2 + X[State.Z, :]**2) / self.planet_params['R'] >= 1.0 - slack_surface)
+        # IMPORTANT: Normalizing by R to keep gradients well-scaled (r >= R => r/R >= 1)
+        self.opti.subject_to(ca.sqrt(X[State.X, :]**2 + X[State.Y, :]**2 + X[State.Z, :]**2) / self.planet_params['R'] >= 1.0)
 
         # Control constraints
         U_scaled = self.opt_vars_scaled['U']
@@ -381,7 +378,6 @@ class HermiteSimpsonPoweredDescentGuidance:
         X_scaled = self.opt_vars_scaled['X']
         U_scaled = self.opt_vars_scaled['U']
         tf_scaled = self.opt_vars_scaled['tf']
-        slack_surface = self.opt_vars_scaled['slack_surface']
 
         # Using ZEM/ZEV guidance law to generate an initial guess trajectory for the constrained trajectory optimization
         zem_zev_pdg = ZEMZEVPoweredDescentGuidance(self.planet_params, self.rocket_params, self.dynamics_np)
@@ -431,17 +427,12 @@ class HermiteSimpsonPoweredDescentGuidance:
                 # Min thrust initial guess for controls
                 self.opti.set_initial(U_scaled[:, i], self.bounds_scaled['u_min'])
 
-        # Initialize slack on surface constraint to zero
-        self.opti.set_initial(slack_surface, 0.0)
-
     def _add_objective_function(self):
         m_scaled = self.opt_vars_scaled['X'][State.M, :]
-        slack_surface = self.opt_vars_scaled['slack_surface']
 
-        # Objective function: Maximize final mass (by minimizing fuel use) AND minimize slack
+        # Objective function: Maximize final mass (by minimizing fuel use)
         # NOTE: Using slack variables on position and velocity seemed to worsen convergence. Better to use tolerances on terminal constraints.
-        surface_slack_penalty = 1.0e6
-        self.opti.minimize(-m_scaled[-1] + surface_slack_penalty * ca.sumsqr(slack_surface))
+        self.opti.minimize(-m_scaled[-1])
 
     def _solve(self):
         # Set up solver
