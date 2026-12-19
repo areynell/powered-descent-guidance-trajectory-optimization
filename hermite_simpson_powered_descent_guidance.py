@@ -265,9 +265,13 @@ class HermiteSimpsonPoweredDescentGuidance:
         return time_scaled * scale_factors['t'] + offsets['t']
 
     def _scale_landing_tolerances(self, landing_tolerances: dict, scale_factors: dict):
+        pos_tol = landing_tolerances['position']
+        vel_tol = landing_tolerances['velocity']
+
+        # Scale per axis (no offset, since tolerances are relative to the target)
         return {
-            'position': (landing_tolerances['position']) / scale_factors['x'],
-            'velocity': (landing_tolerances['velocity']) / scale_factors['vx'],
+            'position': np.array([pos_tol / scale_factors['x'], pos_tol / scale_factors['y'], pos_tol / scale_factors['z']]),
+            'velocity': np.array([vel_tol / scale_factors['vx'], vel_tol / scale_factors['vy'], vel_tol / scale_factors['vz']]),
         }
 
     def _scale_bounds(self, bounds: dict, scale_factors: dict, offsets: dict):
@@ -295,10 +299,10 @@ class HermiteSimpsonPoweredDescentGuidance:
 
         # Final state constraints
         Xf_scaled = self.terminal_conditions_scaled
-        pos_tol = self.landing_tolerances_scaled['position']
-        vel_tol = self.landing_tolerances_scaled['velocity']
-        self.opti.subject_to(self.opti.bounded(Xf_scaled[State.X:State.Z+1] - pos_tol, X_scaled[State.X:State.Z+1, -1], Xf_scaled[State.X:State.Z+1] + pos_tol))
-        self.opti.subject_to(self.opti.bounded(Xf_scaled[State.VX:State.VZ+1] - vel_tol, X_scaled[State.VX:State.VZ+1, -1], Xf_scaled[State.VX:State.VZ+1] + vel_tol))
+        pos_tol_scaled = self.landing_tolerances_scaled['position']
+        vel_tol_scaled = self.landing_tolerances_scaled['velocity']
+        self.opti.subject_to(self.opti.bounded(Xf_scaled[State.X:State.Z+1] - pos_tol_scaled, X_scaled[State.X:State.Z+1, -1], Xf_scaled[State.X:State.Z+1] + pos_tol_scaled))
+        self.opti.subject_to(self.opti.bounded(Xf_scaled[State.VX:State.VZ+1] - vel_tol_scaled, X_scaled[State.VX:State.VZ+1, -1], Xf_scaled[State.VX:State.VZ+1] + vel_tol_scaled))
 
         # Time constraint
         tf_scaled = self.opt_vars_scaled['tf']
