@@ -271,9 +271,15 @@ class HermiteSimpsonPoweredDescentGuidance:
         }
 
     def _scale_bounds(self, bounds: dict, scale_factors: dict, offsets: dict):
+        u_min = bounds['u_min']
+        u_max = bounds['u_max']
+        # Control bounds = [ux, uy, uz, gamma]. The thrust components can be negative, but gamma is a magnitude.
+        u_lower = np.array([-u_max, -u_max, -u_max, u_min])
+        u_upper = np.array([u_max, u_max, u_max, u_max])
+
         return {
-            'u_min': (bounds['u_min'] - offsets['gamma']) / scale_factors['gamma'],
-            'u_max': (bounds['u_max'] - offsets['gamma']) / scale_factors['gamma'],
+            'u_lower': self._scale_control(u_lower, scale_factors, offsets),
+            'u_upper': self._scale_control(u_upper, scale_factors, offsets),
             't_min': (bounds['t_min'] - offsets['t']) / scale_factors['t'],
             't_max': (bounds['t_max'] - offsets['t']) / scale_factors['t']
         }
@@ -308,12 +314,17 @@ class HermiteSimpsonPoweredDescentGuidance:
 
         # Control constraints
         U_scaled = self.opt_vars_scaled['U']
-        self.opti.subject_to(self.opti.bounded(-self.bounds_scaled['u_max'], U_scaled[Control.X, :], self.bounds_scaled['u_max']))
-        self.opti.subject_to(self.opti.bounded(-self.bounds_scaled['u_max'], U_scaled[Control.Y, :], self.bounds_scaled['u_max']))
-        self.opti.subject_to(self.opti.bounded(-self.bounds_scaled['u_max'], U_scaled[Control.Z, :], self.bounds_scaled['u_max']))
-        self.opti.subject_to(self.opti.bounded(self.bounds_scaled['u_min'], U_scaled[Control.GAMMA, :], self.bounds_scaled['u_max']))
+        u_lower = self.bounds_scaled['u_lower']
+        u_upper = self.bounds_scaled['u_upper']
+        self.opti.subject_to(self.opti.bounded(u_lower[Control.X], U_scaled[Control.X, :], u_upper[Control.X]))
+        self.opti.subject_to(self.opti.bounded(u_lower[Control.Y], U_scaled[Control.Y, :], u_upper[Control.Y]))
+        self.opti.subject_to(self.opti.bounded(u_lower[Control.Z], U_scaled[Control.Z, :], u_upper[Control.Z]))
+        self.opti.subject_to(self.opti.bounded(u_lower[Control.GAMMA], U_scaled[Control.GAMMA, :], u_upper[Control.GAMMA]))
         # Convex relaxation of thrust magnitude
-        self.opti.subject_to(U_scaled[Control.X, :]**2 + U_scaled[Control.Y, :]**2 + U_scaled[Control.Z, :]**2 <= U_scaled[Control.GAMMA, :]**2)
+        # Using physical units since ux, uy, uz and gamma scales might differ, and normalizing by u_max to keep gradients well-scaled
+        U = self._unscale_controls(U_scaled, self.scale_factors, self.offsets)
+        U_norm = U / self.bounds['u_max']
+        self.opti.subject_to(U_norm[Control.X, :]**2 + U_norm[Control.Y, :]**2 + U_norm[Control.Z, :]**2 <= U_norm[Control.GAMMA, :]**2)
 
         # Mass constraints
         m_scaled = X_scaled[State.M, :]
@@ -420,6 +431,9 @@ class HermiteSimpsonPoweredDescentGuidance:
             # Initial guess solution: Linear interpolation between boundary conditions for states, and min thrust for controls
             X0_scaled = self.initial_conditions_scaled
             Xf_scaled = self.terminal_conditions_scaled
+            u_min = self.bounds['u_min']
+            U_guess = np.array([u_min, u_min, u_min, u_min])
+            U_guess_scaled = self._scale_control(U_guess, self.scale_factors, self.offsets)
 
             # Initial guess for time horizon
             self.opti.set_initial(tf_scaled, (self.bounds_scaled['t_min'] + self.bounds_scaled['t_max']) / 2.0)
@@ -428,7 +442,7 @@ class HermiteSimpsonPoweredDescentGuidance:
                 # Linear interpolation initial guess for states
                 self.opti.set_initial(X_scaled[:, i], (1.0 - t_frac)*X0_scaled + t_frac*Xf_scaled)
                 # Min thrust initial guess for controls
-                self.opti.set_initial(U_scaled[:, i], self.bounds_scaled['u_min'])
+                self.opti.set_initial(U_scaled[:, i], U_guess_scaled)
 
     def _add_objective_function(self):
         m_scaled = self.opt_vars_scaled['X'][State.M, :]
