@@ -336,7 +336,10 @@ class HermiteSimpsonPoweredDescentGuidance:
         # Time step
         # NOTE: Is there a better way we can incorporate a free final time? "tdot = 1" or "time scaling"?
         tf_scaled = self.opt_vars_scaled['tf']
-        dt_scaled = tf_scaled / self.N
+        # Unscale tf before dividing it up: the time step is a duration, so it has a scale factor but no offset
+        tf = self._unscale_time(tf_scaled, self.scale_factors, self.offsets)
+        dt = tf / self.N
+        dt_scaled = dt / self.scale_factors['t']
 
         for k in range(self.N):
             xk = self.opt_vars_scaled['X'][:, k]
