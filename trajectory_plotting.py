@@ -103,22 +103,30 @@ def plot_multiple_runs(trajectories, num_runs):
     iterations = [traj["iterations"] for traj in trajectories]
 
     print("\nIterations (successful runs):")
-    print(f"  Min: {int(np.min(iterations))}")
-    print(f"  Max: {int(np.max(iterations))}")
-    print(f"  Mean: {float(np.mean(iterations)):.2f}")
-    print(f"  Median: {float(np.median(iterations)):.2f}")
-    print(f"  Standard Deviation: {float(np.std(iterations)):.2f}")
+    print(f"  Mean: {np.mean(iterations):.2f}")
+    print(f"  Std: {np.std(iterations):.2f}")
+    print(f"  Min: {np.min(iterations)}")
+    print(f"  P5: {np.percentile(iterations, 5):.2f}")
+    print(f"  Median: {np.median(iterations):.2f}")
+    print(f"  P95: {np.percentile(iterations, 95):.2f}")
+    print(f"  Max: {np.max(iterations)}")
 
     print("\nFinal Mass (kg):")
-    print(f"  Avg: {np.mean(final_masses):.2f}")
+    print(f"  Mean: {np.mean(final_masses):.2f}")
     print(f"  Std: {np.std(final_masses):.2f}")
     print(f"  Min: {np.min(final_masses):.2f}")
+    print(f"  P5: {np.percentile(final_masses, 5):.2f}")
+    print(f"  Median: {np.median(final_masses):.2f}")
+    print(f"  P95: {np.percentile(final_masses, 95):.2f}")
     print(f"  Max: {np.max(final_masses):.2f}")
 
     print("\nOptimal Time (s):")
-    print(f"  Avg: {np.mean(final_times):.2f}")
+    print(f"  Mean: {np.mean(final_times):.2f}")
     print(f"  Std: {np.std(final_times):.2f}")
     print(f"  Min: {np.min(final_times):.2f}")
+    print(f"  P5: {np.percentile(final_times, 5):.2f}")
+    print(f"  Median: {np.median(final_times):.2f}")
+    print(f"  P95: {np.percentile(final_times, 95):.2f}")
     print(f"  Max: {np.max(final_times):.2f}")
 
     # Plot all successful trajectories

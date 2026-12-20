@@ -336,10 +336,11 @@ class HermiteSimpsonPoweredDescentGuidance:
         # Keep mass above dry-mass lower bound everywhere
         self.opti.subject_to(m_scaled >= mf_scaled)
 
-        # NOTE: This constraint really seems to help produce faster convergence and avoid infeasible solutions, why?
-        # Mass cannot increase over time
-        for k in range(self.N):
-            self.opti.subject_to(m_scaled[k+1] <= m_scaled[k])
+        # # Mass cannot increase over time
+        # # NOTE: The dynamics already guarantee this (gamma >= u_min > 0 always burns fuel), so this constraint is never active at the solution.
+        # # It only affected the solver's path to the solution, and makes almost no difference with the smaller ipopt.mu_init.
+        # for k in range(self.N):
+        #     self.opti.subject_to(m_scaled[k+1] <= m_scaled[k])
 
     def _add_hermite_simpson_dynamic_constraints(self):
         """
@@ -462,6 +463,7 @@ class HermiteSimpsonPoweredDescentGuidance:
             'ipopt.print_level': 5,
             'ipopt.max_iter': 500,
             'ipopt.tol': 1e-6,
+            'ipopt.mu_init': 1e-3, # Smaller than the default (0.1), since the ZEM/ZEV initial guess is already close to the optimum
             'ipopt.linear_solver': 'mumps',
             'ipopt.hessian_approximation': 'exact',
             'ipopt.nlp_scaling_method': 'gradient-based',

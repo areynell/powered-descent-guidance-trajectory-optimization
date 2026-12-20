@@ -53,7 +53,8 @@ def _safe_call(run_func: callable, initial_conditions):
 
 def _summarize_result(result: dict) -> str:
     if result.get('success'):
-        return f"OK  tf={result['tf']:.2f} s  m_f={result['X'][State.M, -1]:.2f} kg  solve={result['solve_time']:.2f} s"
+        final_mass = result['X'][State.M, -1]
+        return f"OK, tf = {result['tf']:.2f} s, m_f = {final_mass:.2f} kg, iterations = {result['iterations']}, solve time = {result['solve_time']:.2f} s"
     if result.get('return_status') is not None:
         return f"FAILED [{result['return_status']}] ({result['error']})"
     if 'error' in result:
@@ -260,9 +261,10 @@ def _statistics(values, num_digits):
     return {
         'mean': _finite_or_none(np.mean(values), num_digits),
         'std': _finite_or_none(np.std(values), num_digits),
-        'median': _finite_or_none(np.median(values), num_digits),
-        'p99': _finite_or_none(np.percentile(values, 99), num_digits),
         'min': _finite_or_none(np.min(values), num_digits),
+        'p5': _finite_or_none(np.percentile(values, 5), num_digits),
+        'median': _finite_or_none(np.median(values), num_digits),
+        'p95': _finite_or_none(np.percentile(values, 95), num_digits),
         'max': _finite_or_none(np.max(values), num_digits),
     }
 
