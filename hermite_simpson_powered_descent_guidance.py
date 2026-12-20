@@ -626,10 +626,11 @@ def main():
     seed = 8 # Random seed for the initial conditions (keep fixed so saved Monte Carlo results stay comparable)
 
     # Scaling factors for non-dimensionalization
+    # Positions use the typical starting distance from the landing site, not the planet's radius, so the scaled values are close to 1
     scale_factors = {
-        'x': planet_params['R'],
-        'y': planet_params['R'],
-        'z': planet_params['R'],
+        'x': 1.0e5,
+        'y': 1.0e5,
+        'z': 1.0e5,
         'vx': 1000.0,
         'vy': 1000.0,
         'vz': 1000.0,
@@ -645,7 +646,7 @@ def main():
     offsets = {
         'x': 0.0,
         'y': 0.0,
-        'z': 0.0,
+        'z': planet_params['R'], # Measure z from the landing site instead of the planet's center
         'vx': 0.0,
         'vy': 0.0,
         'vz': 0.0,
